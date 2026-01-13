@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Photo Editor</title>
+
+<style>
+body{
+  margin:0;
+  background:#0f0f0f;
+  color:white;
+  font-family:sans-serif;
+  text-align:center;
+}
+
+h2{margin:10px}
+
+canvas{
+  max-width:95%;
+  border-radius:14px;
+  margin-top:10px;
+  border:2px solid #333;
+}
+
+.controls{
+  padding:10px;
+}
+
+label{
+  display:block;
+  margin-top:10px;
+  font-size:14px;
+  color:#ccc;
+}
+
+input[type=range]{
+  width:90%;
+}
+
+button{
+  margin:8px;
+  padding:10px 18px;
+  background:#6c5ce7;
+  border:none;
+  border-radius:10px;
+  color:white;
+  font-size:14px;
+}
+</style>
+</head>
+
+<body>
+
+<h2>Photo Editor</h2>
+
+<input type="file" id="upload" accept="image/*"><br>
+
+<canvas id="canvas"></canvas>
+
+<div class="controls">
+
+<label>Blur</label>
+<input type="range" id="blur" min="0" max="10" value="0">
+
+<label>Brightness</label>
+<input type="range" id="bright" min="50" max="150" value="100">
+
+<label>Contrast</label>
+<input type="range" id="contrast" min="50" max="150" value="100">
+
+<label>Saturation</label>
+<input type="range" id="saturate" min="50" max="150" value="100">
+
+<br>
+<button onclick="applyCrop()">Crop</button>
+<button onclick="saveHD()">HD Save</button>
+
+</div>
+
+<script>
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+const upload = document.getElementById("upload");
+const blur = document.getElementById("blur");
+const bright = document.getElementById("bright");
+const contrast = document.getElementById("contrast");
+const saturate = document.getElementById("saturate");
+
+let img = new Image();
+let sx=0, sy=0, ex=0, ey=0;
+let selecting = false;
+
+// LOAD IMAGE
+upload.onchange = () => {
+  const r = new FileReader();
+  r.onload = () => img.src = r.result;
+  r.readAsDataURL(upload.files[0]);
+};
+
+img.onload = () => {
+  canvas.width = img.width;
+  canvas.height = img.height;
+  draw();
+};
+
+// DRAW IMAGE (SINGLE DRAW – FULL IMAGE)
+function draw(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  ctx.filter = `
+    blur(${blur.value}px)
+    brightness(${bright.value}%)
+    contrast(${contrast.value}%)
+    saturate(${saturate.value}%)
+  `;
+  ctx.drawImage(img,0,0,canvas.width,canvas.height);
+
+  ctx.filter="none";
+
+  // CROP RECTANGLE
+  if(sx && ex){
+    ctx.strokeStyle="red";
+    ctx.lineWidth=2;
+    ctx.strokeRect(sx,sy,ex-sx,ey-sy);
+  }
+}
+
+// SLIDERS
+blur.oninput = draw;
+bright.oninput = draw;
+contrast.oninput = draw;
+saturate.oninput = draw;
+
+// CROP DRAG
+canvas.onmousedown = e=>{
+  selecting=true;
+  sx=e.offsetX; sy=e.offsetY;
+};
+
+canvas.onmousemove = e=>{
+  if(!selecting) return;
+  ex=e.offsetX; ey=e.offsetY;
+  draw();
+};
+
+canvas.onmouseup = e=>{
+  selecting=false;
+  ex=e.offsetX; ey=e.offsetY;
+  draw();
+};
+
+// APPLY CROP
+function applyCrop(){
+  let w=ex-sx, h=ey-sy;
+  if(w<=0||h<=0){ alert("Select area"); return; }
+
+  let t=document.createElement("canvas");
+  t.width=w; t.height=h;
+  t.getContext("2d").drawImage(canvas,sx,sy,w,h,0,0,w,h);
+  img.src=t.toDataURL();
+  sx=ex=0;
+}
+
+// HD SAVE
+function saveHD(){
+  let a=document.createElement("a");
+  a.href=canvas.toDataURL("image/jpeg",1.0);
+  a.download="photo_hd.jpg";
+  a.click();
+}
+</script>
+
+</body>
+</html>
